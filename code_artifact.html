@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>محاكي الهندسة الكهربائية | مختبر الدارات التفاعلي</title>
+    <!-- تحميل خط Cairo و Tajawal للغة العربية و JetBrains Mono للأرقام والقيم -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0d0f14',
+                        panel: '#151922',
+                        surface: '#1e2433',
+                        crimson: {
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            900: '#7f1d1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d0f14;
+            color: #f1f5f9;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        /* شريط تمرير أنيق */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0f14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e374a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ef4444;
+        }
+        .glass-panel {
+            background: rgba(21, 25, 34, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .tool-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            border-color: rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.1);
+        }
+        .tool-btn.active {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.18);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);
+        }
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="h-14 glass-panel border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">مُحاكي الدارات الكهربائية</h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">مختبر تحليل الدارات والقياسات الفيزيائية</p>
+            </div>
+        </div>
+
+        <!-- أزرار التحكم بالمحاكاة والدارات الجاهزة -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- قائمة الدارات الجاهزة -->
+            <div class="relative">
+                <select id="presetSelect" onchange="loadPreset(this.value)" class="bg-surface border border-slate-700 text-xs sm:text-sm text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-red-500 cursor-pointer">
+                    <option value="">⚡ دارات جاهزة للتجربة...</option>
+                    <option value="simple_led">1. دارة مصباح و LED مع قاطعة</option>
+                    <option value="meters_series_parallel">2. قياس الأميتر والفولتميتر</option>
+                    <option value="voltage_divider">3. مجزئ الجهد (مقاومتان)</option>
+                    <option value="parallel_bulbs">4. دارة تفرع (مصابيح على التوازي)</option>
+                </select>
+            </div>
+
+            <!-- زر تشغيل / إيقاف المحاكاة -->
+            <button id="simToggleBtn" onclick="toggleSimulation()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 hover:bg-emerald-600/30 text-xs sm:text-sm font-bold transition">
+                <span id="simStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="simStatusText">يعمل</span>
+            </button>
+
+            <!-- تدوير العنصر -->
+            <button onclick="rotateSelected()" title="تدوير العنصر المحدد (R)" class="p-2 rounded-xl bg-surface border border-slate-700 hover:border-red-500 text-slate-300 hover:text-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </button>
+
+            <!-- حذف العنصر -->
+            <button onclick="deleteSelected()" title="حذف المحدد (Delete)" class="p-2 rounded-xl bg-surface border border-slate-700 hover:border-red-500 text-red-400 hover:bg-red-500/10 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </button>
+
+            <!-- مسح الكل -->
+            <button onclick="clearCanvas()" title="مسح اللوحة بالكامل" class="px-2.5 py-1.5 rounded-xl bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold transition hidden md:block">
+                مسح الكل
+            </button>
+        </div>
+    </header>
+
+    <!-- مساحة العمل الرئيسية -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+        <!-- القائمة الجانبية للعناصر الكهربائية -->
+        <aside class="w-full md:w-64 glass-panel border-b md:border-b-0 md:border-l border-slate-800 p-2.5 sm:p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto shrink-0 z-10">
+            <div class="hidden md:flex items-center justify-between mb-1 px-1">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">مكتبة العناصر</span>
+                <span class="text-[10px] text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full">انقر أو اسحب</span>
+            </div>
+
+            <!-- وضع السلك / التوصيل -->
+            <button id="tool-wire" onclick="selectTool('wire')" class="tool-btn active flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[115px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/>
+                        <path d="M7 17L17 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">سلك توصيل</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">ربط الأقطاب والعقد</div>
+                </div>
+            </button>
+
+            <!-- مولد تيار مستمر -->
+            <button id="tool-source" onclick="selectTool('source')" draggable="true" ondragstart="handleDragStart(event, 'source')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[125px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="8"/><path d="M12 8v3m-1.5-1.5h3M10.5 15h3"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">مولد مستمر (DC)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">مصدر جهد كهربائي</div>
+                </div>
+            </button>
+
+            <!-- مقاومة -->
+            <button id="tool-resistor" onclick="selectTool('resistor')" draggable="true" ondragstart="handleDragStart(event, 'resistor')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[115px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12h4l2-4 3 8 3-8 3 8 1-4h4"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">مقاومة (Ω)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">تحديد شدة التيار</div>
+                </div>
+            </button>
+
+            <!-- مصباح -->
+            <button id="tool-lamp" onclick="selectTool('lamp')" draggable="true" ondragstart="handleDragStart(event, 'lamp')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[115px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-yellow-500/15 text-yellow-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="7"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">مصباح كهربائي</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">يتوهج حسب الاستطاعة</div>
+                </div>
+            </button>
+
+            <!-- صمام ثنائي LED -->
+            <button id="tool-led" onclick="selectTool('led')" draggable="true" ondragstart="handleDragStart(event, 'led')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[125px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="7,7 16,12 7,17"/><line x1="16" y1="7" x2="16" y2="17"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">صمام ضوئي LED</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">يمرر التيار باتجاه واحد</div>
+                </div>
+            </button>
+
+            <!-- قاطعة -->
+            <button id="tool-switch" onclick="selectTool('switch')" draggable="true" ondragstart="handleDragStart(event, 'switch')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[115px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="6" cy="14" r="2"/><circle cx="18" cy="14" r="2"/><path d="M7.5 13L17 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">قاطعة (مفتاح)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">انقر للفتح والإغلاق</div>
+                </div>
+            </button>
+
+            <!-- أميتر -->
+            <button id="tool-ammeter" onclick="selectTool('ammeter')" draggable="true" ondragstart="handleDragStart(event, 'ammeter')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[115px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                    A
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">أميتر (Ammeter)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">قياس التيار (على التسلسل)</div>
+                </div>
+            </button>
+
+            <!-- فولتميتر -->
+            <button id="tool-voltmeter" onclick="selectTool('voltmeter')" draggable="true" ondragstart="handleDragStart(event, 'voltmeter')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[125px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                    V
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">فولتميتر (Voltmeter)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">قياس التوتر (على التوازي)</div>
+                </div>
+            </button>
+
+            <!-- أرضي -->
+            <button id="tool-ground" onclick="selectTool('ground')" draggable="true" ondragstart="handleDragStart(event, 'ground')" class="tool-btn flex items-center gap-2.5 p-2.5 rounded-xl bg-surface/80 border border-slate-700/80 text-right shrink-0 min-w-[110px] md:min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 4v8M6 12h12M8.5 16h7M10.5 20h3"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">أرضي (GND)</div>
+                    <div class="text-[10px] text-slate-400 hidden md:block">مرجع الجهد 0V</div>
+                </div>
+            </button>
+        </aside>
+
+        <!-- لوحة الرسم الهندسية التفاعلية (Canvas) -->
+        <main id="canvasContainer" class="flex-1 relative bg-obsidian overflow-hidden" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+            <canvas id="circuitCanvas"></canvas>
+
+            <!-- شريط إرشادات عائم أسفل اللوحة -->
+            <div class="absolute bottom-3 right-3 left-3 md:left-auto glass-panel px-3.5 py-2 rounded-xl text-[11px] sm:text-xs text-slate-300 flex flex-wrap items-center gap-3 pointer-events-none">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> اختر عنصراً وانقر على الشبكة لوضعه</span>
+                <span class="hidden sm:inline text-slate-600">|</span>
+                <span>اسحب من دائرة قطب إلى آخر لرسم سلك</span>
+                <span class="hidden sm:inline text-slate-600">|</span>
+                <span>انقر على القاطعة لفتحها/إغلاقها</span>
+            </div>
+
+            <!-- تنبيه حالة الدارة (مثل قصر الدارة) -->
+            <div id="circuitAlert" class="hidden absolute top-3 right-3 glass-panel border-red-500/70 bg-red-950/80 text-red-200 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg">
+                <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <span id="circuitAlertText">تحذير: دارة قصر مكتشفة!</span>
+            </div>
+        </main>
+
+        <!-- لوحة خصائص العنصر المحدد والقراءات الحية -->
+        <aside id="propertiesPanel" class="w-full md:w-72 glass-panel border-t md:border-t-0 md:border-r border-slate-800 p-4 flex flex-col gap-4 z-10 max-h-[38vh] md:max-h-none overflow-y-auto shrink-0">
+            <div>
+                <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 rounded-full bg-red-500"></span>
+                    خصائص العنصر والقياسات
+                </h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">حدد أي عنصر أو سلك لعرض قيمه وتعديلها</p>
+            </div>
+
+            <!-- محتوى ديناميكي للعنصر المحدد -->
+            <div id="selectedPropsContent" class="flex-1 flex flex-col gap-3">
+                <div class="p-4 rounded-xl bg-surface/50 border border-slate-800 text-center text-xs text-slate-400 my-auto">
+                    لم يتم تحديد أي عنصر حالياً.<br>انقر على أي عنصر في اللوحة لتعديل قيمته.
+                </div>
+            </div>
+
+            <!-- ملخص أجهزة القياس الموجودة في الدارة -->
+            <div class="border-t border-slate-800 pt-3">
+                <h3 class="text-xs font-bold text-slate-400 mb-2">أجهزة القياس النشطة</h3>
+                <div id="metersSummary" class="space-y-1.5 text-xs">
+                    <div class="text-slate-500 text-[11px]">لا توجد أجهزة قياس في الدارة</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * محاكي الدارات الكهربائية التفاعلي (MNA Circuit Solver + HTML5 Canvas)
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('circuitCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // إعدادات الشبكة (Grid)
+        const GRID_SIZE = 28;
+        let width = 0, height = 0;
+
+        // حالة التطبيق
+        let currentTool = 'wire'; // 'wire' | 'source' | 'resistor' | 'lamp' | 'led' | 'switch' | 'ammeter' | 'voltmeter' | 'ground'
+        let isSimulating = true;
+        let components = [];
+        let wires = [];
+        let selectedItem = null; // { kind: 'component'|'wire', item: obj }
+        let hoverPin = null;     // { compId, pinIndex, x, y }
+        let hoverItem = null;
+
+        // حالة السحب والرسم
+        let isDraggingComp = false;
+        let dragOffset = { x: 0, y: 0 };
+        let isDrawingWire = false;
+        let wireStartPin = null; // { compId, pinIndex, x, y }
+        let pointerPos = { x: 0, y: 0 };
+        let dashOffset = 0;
+
+        // عداد المعرفات
+        let nextId = 1;
+
+        // القيم الافتراضية لكل عنصر
+        const COMPONENT_DEFAULTS = {
+            source:    { label: 'مولد مستمر', voltage: 12, unit: 'V', pins: [[-56, 0], [56, 0]] }, // pin 0: سالب (-), pin 1: موجب (+)
+            resistor:  { label: 'مقاومة', resistance: 220, unit: 'Ω', pins: [[-56, 0], [56, 0]] },
+            lamp:      { label: 'مصباح', resistance: 40, unit: 'Ω', pins: [[-56, 0], [56, 0]] },
+            led:       { label: 'صمام LED', vf: 2.0, color: '#ef4444', pins: [[-56, 0], [56, 0]] }, // pin 0: Anode (+), pin 1: Cathode (-)
+            switch:    { label: 'قاطعة', closed: false, pins: [[-56, 0], [56, 0]] },
+            ammeter:   { label: 'أميتر', resistance: 0.01, pins: [[-56, 0], [56, 0]] },
+            voltmeter: { label: 'فولتميتر', resistance: 1e7, pins: [[-56, 0], [56, 0]] },
+            ground:    { label: 'أرضي', pins: [[0, -28]] }
+        };
+
+        /**
+         * تهيئة حجم اللوحة وتحديثها عند تغيير حجم النافذة
+         */
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            width = rect.width;
+            height = rect.height;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * تقريب الإحداثيات لأقرب نقطة في الشبكة
+         */
+        function snapToGrid(val) {
+            return Math.round(val / GRID_SIZE) * GRID_SIZE;
+        }
+
+        /**
+         * حساب الإحداثيات المطلقة لأقطاب (Pins) العنصر بعد التدوير
+         */
+        function getPinWorldPos(comp, pinIndex) {
+            const local = COMPONENT_DEFAULTS[comp.type].pins[pinIndex];
+            const rad = (comp.rotation * Math.PI) / 180;
+            const rx = Math.round(local[0] * Math.cos(rad) - local[1] * Math.sin(rad));
+            const ry = Math.round(local[0] * Math.sin(rad) + local[1] * Math.cos(rad));
+            return { x: comp.x + rx, y: comp.y + ry };
+        }
+
+        /**
+         * البحث عن قطب قريب من المؤشر
+         */
+        function findPinAt(x, y, radius = 14) {
+            for (let i = components.length - 1; i >= 0; i--) {
+                const c = components[i];
+                const pinsCount = COMPONENT_DEFAULTS[c.type].pins.length;
+                for (let p = 0; p < pinsCount; p++) {
+                    const pos = getPinWorldPos(c, p);
+                    const dist = Math.hypot(pos.x - x, pos.y - y);
+                    if (dist <= radius) {
+                        return { compId: c.id, pinIndex: p, x: pos.x, y: pos.y };
+                    }
+                }
+            }
+            return null;
+        }
+
+        /**
+         * البحث عن عنصر عند إحداثيات معينة
+         */
+        function findComponentAt(x, y) {
+            for (let i = components.length - 1; i >= 0; i--) {
+                const c = components[i];
+                if (Math.abs(x - c.x) <= 38 && Math.abs(y - c.y) <= 32) {
+                    return c;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * البحث عن سلك عند إحداثيات معينة (المسافة بين نقطة وقطعة مستقيمة)
+         */
+        function findWireAt(x, y, threshold = 10) {
+            for (let i = wires.length - 1; i >= 0; i--) {
+                const w = wires[i];
+                const c1 = components.find(c => c.id === w.from.compId);
+                const c2 = components.find(c => c.id === w.to.compId);
+                if (!c1 || !c2) continue;
+                const p1 = getPinWorldPos(c1, w.from.pinIndex);
+                const p2 = getPinWorldPos(c2, w.to.pinIndex);
+
+                const l2 = (p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2;
+                if (l2 === 0) continue;
+                let t = ((x - p1.x) * (p2.x - p1.x) + (y - p1.y) * (p2.y - p1.y)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                const projX = p1.x + t * (p2.x - p1.x);
+                const projY = p1.y + t * (p2.y - p1.y);
+                if (Math.hypot(x - projX, y - projY) <= threshold) {
+                    return w;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * اختيار أداة من القائمة الجانبية
+         */
+        function selectTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`tool-${tool}`);
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        /**
+         * إنشاء وإضافة عنصر جديد إلى اللوحة
+         */
+        function addComponent(type, x, y) {
+            const def = COMPONENT_DEFAULTS[type];
+            const comp = {
+                id: nextId++,
+                type: type,
+                x: snapToGrid(x),
+                y: snapToGrid(y),
+                rotation: 0,
+                voltage: def.voltage ?? 0,
+                resistance: def.resistance ?? 100,
+                vf: def.vf ?? 2.0,
+                color: def.color ?? '#ef4444',
+                closed: def.closed ?? false,
+                // نتائج المحاكاة
+                current: 0,
+                voltageDrop: 0,
+                power: 0,
+                nodeVoltages: [0, 0]
+            };
+            components.push(comp);
+            selectedItem = { kind: 'component', item: comp };
+            updatePropertiesPanel();
+            solveCircuit();
+            return comp;
+        }
+
+        /**
+         * السحب والإفلات من القائمة الجانبية إلى Canvas
+         */
+        function handleDragStart(e, type) {
+            e.dataTransfer.setData('componentType', type);
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const type = e.dataTransfer.getData('componentType');
+            if (!type) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            addComponent(type, x, y);
+            selectTool('wire');
+        }
+
+        /**
+         * أحداث المؤشر واللمس الموحدة (Pointer Events)
+         */
+        function getPointerCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const pos = getPointerCoords(e);
+            pointerPos = pos;
+
+            // 1. التحقق أولاً من النقر على قطب لبدء رسم سلك
+            const pin = findPinAt(pos.x, pos.y);
+            if (pin) {
+                isDrawingWire = true;
+                wireStartPin = pin;
+                return;
+            }
+
+            // 2. التحقق من النقر على عنصر موجود
+            const comp = findComponentAt(pos.x, pos.y);
+            if (comp) {
+                selectedItem = { kind: 'component', item: comp };
+                updatePropertiesPanel();
+
+                // إذا كانت قاطعة، نقوم بتبديل حالتها عند النقر السريع
+                comp._downPos = { x: pos.x, y: pos.y };
+                isDraggingComp = true;
+                dragOffset = { x: pos.x - comp.x, y: pos.y - comp.y };
+                return;
+            }
+
+            // 3. التحقق من النقر على سلك موجود
+            const wire = findWireAt(pos.x, pos.y);
+            if (wire) {
+                selectedItem = { kind: 'wire', item: wire };
+                updatePropertiesPanel();
+                return;
+            }
+
+            // 4. النقر في مساحة فارغة: إما إضافة العنصر المختار أو إلغاء التحديد
+            if (currentTool !== 'wire') {
+                addComponent(currentTool, pos.x, pos.y);
+                // العودة تلقائياً لوضع التوصيل لتسهيل الربط السريع
+                selectTool('wire');
+            } else {
+                selectedItem = null;
+                updatePropertiesPanel();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const pos = getPointerCoords(e);
+            pointerPos = pos;
+
+            hoverPin = findPinAt(pos.x, pos.y);
+
+            if (isDraggingComp && selectedItem && selectedItem.kind === 'component') {
+                const comp = selectedItem.item;
+                comp.x = snapToGrid(pos.x - dragOffset.x);
+                comp.y = snapToGrid(pos.y - dragOffset.y);
+                solveCircuit();
+            }
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            const pos = pointerPos;
+
+            // إنهاء رسم السلك
+            if (isDrawingWire && wireStartPin) {
+                const endPin = findPinAt(pos.x, pos.y);
+                if (endPin && !(endPin.compId === wireStartPin.compId && endPin.pinIndex === wireStartPin.pinIndex)) {
+                    // منع تكرار نفس السلك
+                    const exists = wires.some(w =>
+                        (w.from.compId === wireStartPin.compId && w.from.pinIndex === wireStartPin.pinIndex &&
+                         w.to.compId === endPin.compId && w.to.pinIndex === endPin.pinIndex) ||
+                        (w.to.compId === wireStartPin.compId && w.to.pinIndex === wireStartPin.pinIndex &&
+                         w.from.compId === endPin.compId && w.from.pinIndex === endPin.pinIndex)
+                    );
+                    if (!exists) {
+                        wires.push({
+                            id: nextId++,
+                            from: { compId: wireStartPin.compId, pinIndex: wireStartPin.pinIndex },
+                            to: { compId: endPin.compId, pinIndex: endPin.pinIndex },
+                            current: 0
+                        });
+                        solveCircuit();
+                    }
+                }
+                isDrawingWire = false;
+                wireStartPin = null;
+            }
+
+            // إنهاء سحب العنصر والتحقق من نقر القاطعة
+            if (isDraggingComp && selectedItem && selectedItem.kind === 'component') {
+                const comp = selectedItem.item;
+                if (comp._downPos && Math.hypot(pos.x - comp._downPos.x, pos.y - comp._downPos.y) < 5) {
+                    if (comp.type === 'switch') {
+                        comp.closed = !comp.closed;
+                        updatePropertiesPanel();
+                        solveCircuit();
+                    }
+                }
+                delete comp._downPos;
+                isDraggingComp = false;
+            }
+        });
+
+        // اختصارات لوحة المفاتيح
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                deleteSelected();
+            } else if (e.key.toLowerCase() === 'r') {
+                rotateSelected();
+            } else if (e.key === 'Escape') {
+                isDrawingWire = false;
+                wireStartPin = null;
+                selectedItem = null;
+                updatePropertiesPanel();
+            }
+        });
+
+        /**
+         * تدوير العنصر المحدد بمقدار 90 درجة
+         */
+        function rotateSelected() {
+            if (selectedItem && selectedItem.kind === 'component') {
+                selectedItem.item.rotation = (selectedItem.item.rotation + 90) % 360;
+                solveCircuit();
+            }
+        }
+
+        /**
+         * حذف العنصر أو السلك المحدد
+         */
+        function deleteSelected() {
+            if (!selectedItem) return;
+            if (selectedItem.kind === 'component') {
+                const id = selectedItem.item.id;
+                components = components.filter(c => c.id !== id);
+                wires = wires.filter(w => w.from.compId !== id && w.to.compId !== id);
+            } else if (selectedItem.kind === 'wire') {
+                const id = selectedItem.item.id;
+                wires = wires.filter(w => w.id !== id);
+            }
+            selectedItem = null;
+            updatePropertiesPanel();
+            solveCircuit();
+        }
+
+        /**
+         * مسح اللوحة بالكامل
+         */
+        function clearCanvas() {
+            components = [];
+            wires = [];
+            selectedItem = null;
+            document.getElementById('presetSelect').value = '';
+            updatePropertiesPanel();
+            solveCircuit();
+        }
+
+        /**
+         * تبديل تشغيل / إيقاف المحاكاة
+         */
+        function toggleSimulation() {
+            isSimulating = !isSimulating;
+            const btn = document.getElementById('simToggleBtn');
+            const dot = document.getElementById('simStatusDot');
+            const txt = document.getElementById('simStatusText');
+
+            if (isSimulating) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 hover:bg-emerald-600/30 text-xs sm:text-sm font-bold transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                txt.textContent = 'يعمل';
+                solveCircuit();
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600/20 border border-amber-500/50 text-amber-400 hover:bg-amber-600/30 text-xs sm:text-sm font-bold transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                txt.textContent = 'متوقف';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * محرك حل الدارات الكهربائية (Modified Nodal Analysis - MNA)
+         * ============================================================================
+         */
+        function solveCircuit() {
+            const alertBox = document.getElementById('circuitAlert');
+            alertBox.classList.add('hidden');
+
+            // تصفير القيم السابقة
+            components.forEach(c => {
+                c.current = 0;
+                c.voltageDrop = 0;
+                c.power = 0;
+                c.nodeVoltages = [0, 0];
+            });
+            wires.forEach(w => w.current = 0);
+
+            if (!isSimulating || components.length === 0) {
+                updateMetersSummary();
+                return;
+            }
+
+            // 1. تجميع الأقطاب المتصلة في عقد كهربائية (Union-Find)
+            const parent = new Map();
+            const pinKey = (compId, pinIdx) => `${compId}_${pinIdx}`;
+
+            function find(k) {
+                if (!parent.has(k)) parent.set(k, k);
+                if (parent.get(k) !== k) parent.set(k, find(parent.get(k)));
+                return parent.get(k);
+            }
+            function union(k1, k2) {
+                const r1 = find(k1);
+                const r2 = find(k2);
+                if (r1 !== r2) parent.set(r1, r2);
+            }
+
+            // تسجيل كل أقطاب العناصر
+            components.forEach(c => {
+                const count = COMPONENT_DEFAULTS[c.type].pins.length;
+                for (let p = 0; p < count; p++) {
+                    find(pinKey(c.id, p));
+                }
+            });
+
+            // دمج الأقطاب المتصلة بالأسلاك
+            wires.forEach(w => {
+                union(pinKey(w.from.compId, w.from.pinIndex), pinKey(w.to.compId, w.to.pinIndex));
+            });
+
+            // تحديد العقد المرجعية (الأرضي 0V)
+            const groundRoots = new Set();
+            components.forEach(c => {
+                if (c.type === 'ground') {
+                    groundRoots.add(find(pinKey(c.id, 0)));
+                }
+            });
+
+            // إذا لم يضع المستخدم أرضي، نختار القطب السالب لأول مولد كمرجع 0V تلقائياً حتى تعمل الدارة
+            if (groundRoots.size === 0) {
+                const firstSource = components.find(c => c.type === 'source');
+                if (firstSource) {
+                    groundRoots.add(find(pinKey(firstSource.id, 0)));
+                }
+            }
+
+            // ترقيم العقد غير الأرضية من 0 إلى N-1
+            const nodeMap = new Map();
+            let numNodes = 0;
+            parent.forEach((_, key) => {
+                const root = find(key);
+                if (groundRoots.has(root)) {
+                    nodeMap.set(root, -1); // -1 يعني جهد 0V
+                } else if (!nodeMap.has(root)) {
+                    nodeMap.set(root, numNodes++);
+                }
+            });
+
+            const getNodeIndex = (compId, pinIdx) => {
+                const root = find(pinKey(compId, pinIdx));
+                return nodeMap.get(root) ?? -1;
+            };
+
+            // جمع مصادر الجهد المستقلة (DC Sources) لبناء مصفوفة MNA
+            const voltageSources = components.filter(c => c.type === 'source');
+            const numVS = voltageSources.length;
+            const size = numNodes + numVS;
+
+            if (size === 0) {
+                updateMetersSummary();
+                return;
+            }
+
+            // 2. حل تكراري للتعامل مع العناصر غير الخطية (مثل الصمام الثنائي LED)
+            let diodeStates = new Map(); // true = forward conducting, false = reverse blocking
+            components.filter(c => c.type === 'led').forEach(d => diodeStates.set(d.id, true));
+
+            let solution = new Array(size).fill(0);
+            let shortCircuit = false;
+
+            for (let iter = 0; iter < 15; iter++) {
+                const A = Array.from({ length: size }, () => new Array(size).fill(0));
+                const Z = new Array(size).fill(0);
+
+                // إضافة موصلية صغيرة جداً (Gmin) لمنع المصفوفات الشاذة للعقد المعزولة
+                for (let i = 0; i < numNodes; i++) {
+                    A[i][i] += 1e-11;
+                }
+
+                // إضافة العناصر السلبية إلى مصفوفة الموصلية G
+                components.forEach(c => {
+                    if (c.type === 'ground' || c.type === 'source') return;
+
+                    const n0 = getNodeIndex(c.id, 0);
+                    const n1 = getNodeIndex(c.id, 1);
+
+                    let g = 0;
+                    let iEq = 0; // مصدر تيار مكافئ لنموذج الصمام الثنائي
+
+                    if (c.type === 'resistor' || c.type === 'lamp' || c.type === 'ammeter' || c.type === 'voltmeter') {
+                        const r = Math.max(1e-4, c.resistance);
+                        g = 1 / r;
+                    } else if (c.type === 'switch') {
+                        g = c.closed ? 1e4 : 1e-11; // 0.0001 أوم عند الإغلاق
+                    } else if (c.type === 'led') {
+                        const isOn = diodeStates.get(c.id);
+                        if (isOn) {
+                            // نموذج خطي مجزأ: مقاومة ديناميكية صغيرة 5 أوم + جهد عتبة Vf
+                            const rd = 5.0;
+                            g = 1 / rd;
+                            iEq = c.vf / rd; // تيار مكافئ من n0 إلى n1
+                        } else {
+                            g = 1e-11; // عازل في الانحياز العكسي
+                        }
+                    }
+
+                    if (n0 >= 0) A[n0][n0] += g;
+                    if (n1 >= 0) A[n1][n1] += g;
+                    if (n0 >= 0 && n1 >= 0) {
+                        A[n0][n1] -= g;
+                        A[n1][n0] -= g;
+                    }
+
+                    // تطبيق مصدر التيار المكافئ للـ LED (يسري من n0 إلى n1)
+                    if (iEq !== 0) {
+                        if (n0 >= 0) Z[n0] -= iEq;
+                        if (n1 >= 0) Z[n1] += iEq;
+                    }
+                });
+
+                // إضافة مصادر الجهد (n1 موجب، n0 سالب)
+                voltageSources.forEach((vs, k) => {
+                    const nNeg = getNodeIndex(vs.id, 0);
+                    const nPos = getNodeIndex(vs.id, 1);
+                    const row = numNodes + k;
+
+                    if (nPos >= 0) {
+                        A[nPos][row] += 1;
+                        A[row][nPos] += 1;
+                    }
+                    if (nNeg >= 0) {
+                        A[nNeg][row] -= 1;
+                        A[row][nNeg] -= 1;
+                    }
+                    Z[row] = vs.voltage;
+                });
+
+                const sol = gaussianElimination(A, Z);
+                if (!sol) {
+                    shortCircuit = true;
+                    break;
+                }
+                solution = sol;
+
+                // التحقق من تغير حالة الصمامات الثنائية (LEDs)
+                let stateChanged = false;
+                components.filter(c => c.type === 'led').forEach(d => {
+                    const n0 = getNodeIndex(d.id, 0);
+                    const n1 = getNodeIndex(d.id, 1);
+                    const v0 = n0 >= 0 ? solution[n0] : 0;
+                    const v1 = n1 >= 0 ? solution[n1] : 0;
+                    const vDrop = v0 - v1; // جهد الأنود ناقص الكاثود
+                    const shouldBeOn = vDrop > d.vf;
+                    if (diodeStates.get(d.id) !== shouldBeOn) {
+                        diodeStates.set(d.id, shouldBeOn);
+                        stateChanged = true;
+                    }
+                });
+
+                if (!stateChanged) break;
+            }
+
+            if (shortCircuit) {
+                alertBox.classList.remove('hidden');
+                document.getElementById('circuitAlertText').textContent = 'تحذير: دارة قصر (Short Circuit) أو مصدر جهد موصول على التوازي مع نفسه!';
+                updateMetersSummary();
+                return;
+            }
+
+            // 3. استخراج الجهود والتيارات لكل عنصر
+            const getV = (nodeIdx) => (nodeIdx >= 0 ? solution[nodeIdx] : 0);
+
+            components.forEach(c => {
+                if (c.type === 'ground') return;
+                const n0 = getNodeIndex(c.id, 0);
+                const n1 = getNodeIndex(c.id, 1);
+                const v0 = getV(n0);
+                const v1 = getV(n1);
+                c.nodeVoltages = [v0, v1];
+                c.voltageDrop = v0 - v1;
+
+                if (c.type === 'source') {
+                    const idx = voltageSources.indexOf(c);
+                    // التيار الخارج من القطب الموجب (+)
+                    c.current = -solution[numNodes + idx];
+                    c.voltageDrop = v1 - v0;
+                    c.power = Math.abs(c.voltageDrop * c.current);
+                    if (Math.abs(c.current) > 50) {
+                        alertBox.classList.remove('hidden');
+                        document.getElementById('circuitAlertText').textContent = `تحذير: تيار مرتفع جداً (${c.current.toFixed(1)} A)! أضف مقاومة لحماية الدارة.`;
+                    }
+                } else if (c.type === 'resistor' || c.type === 'lamp' || c.type === 'ammeter' || c.type === 'voltmeter') {
+                    const r = Math.max(1e-4, c.resistance);
+                    c.current = (v0 - v1) / r; // يسري من القطب 0 إلى القطب 1
+                    c.power = Math.abs(c.voltageDrop * c.current);
+                } else if (c.type === 'switch') {
+                    const g = c.closed ? 1e4 : 1e-11;
+                    c.current = (v0 - v1) * g;
+                } else if (c.type === 'led') {
+                    const isOn = diodeStates.get(c.id);
+                    if (isOn) {
+                        c.current = (v0 - v1 - c.vf) / 5.0;
+                    } else {
+                        c.current = 0;
+                    }
+                    c.power = Math.max(0, c.voltageDrop * c.current);
+                }
+            });
+
+            // 4. تقدير تيار الأسلاك لإظهار حركة الإلكترونات/التيار الاصطلاحي
+            // نحسب محصلة التيار الداخل/الخارج لكل قطب ونوزعه على الأسلاك المتصلة به
+            wires.forEach(w => {
+                const c1 = components.find(c => c.id === w.from.compId);
+                const c2 = components.find(c => c.id === w.to.compId);
+                if (!c1 || !c2) return;
+
+                // تيار القطب الخارج من c1 عند w.from.pinIndex
+                const getPinOutCurrent = (comp, pinIdx) => {
+                    if (comp.type === 'ground') return 0;
+                    if (comp.type === 'source') {
+                        return pinIdx === 1 ? comp.current : -comp.current;
+                    }
+                    // لبقية العناصر: التيار comp.current يدخل من pin 0 ويخرج من pin 1
+                    return pinIdx === 1 ? comp.current : -comp.current;
+                };
+
+                const i1 = getPinOutCurrent(c1, w.from.pinIndex);
+                const i2 = getPinOutCurrent(c2, w.to.pinIndex);
+                // إذا كان أحد الطرفين متصلاً بسلك واحد فقط، فتكون قيمة تياره دقيقة تماماً
+                const deg1 = wires.filter(x => (x.from.compId === c1.id && x.from.pinIndex === w.from.pinIndex) || (x.to.compId === c1.id && x.to.pinIndex === w.from.pinIndex)).length;
+                const deg2 = wires.filter(x => (x.from.compId === c2.id && x.from.pinIndex === w.to.pinIndex) || (x.to.compId === c2.id && x.to.pinIndex === w.to.pinIndex)).length;
+
+                if (deg1 === 1) {
+                    w.current = i1;
+                } else if (deg2 === 1) {
+                    w.current = -i2;
+                } else {
+                    w.current = (i1 - i2) / 2;
+                }
+            });
+
+            updateMetersSummary();
+            if (selectedItem) updatePropertiesPanel();
+        }
+
+        /**
+         * حل جملة معادلات خطية بطريقة الحذف الغاوسي مع التبديل الجزئي (Gaussian Elimination)
+         */
+        function gaussianElimination(A, B) {
+            const n = B.length;
+            for (let i = 0; i < n; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) {
+                        maxRow = k;
+                    }
+                }
+                if (Math.abs(A[maxRow][i]) < 1e-13) return null; // مصفوفة شاذة (دارة قصر مثالية)
+
+                [A[i], A[maxRow]] = [A[maxRow], A[i]];
+                [B[i], B[maxRow]] = [B[maxRow], B[i]];
+
+                for (let k = i + 1; k < n; k++) {
+                    const factor = A[k][i] / A[i][i];
+                    B[k] -= factor * B[i];
+                    for (let j = i; j < n; j++) {
+                        A[k][j] -= factor * A[i][j];
+                    }
+                }
+            }
+
+            const x = new Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) {
+                let sum = 0;
+                for (let j = i + 1; j < n; j++) {
+                    sum += A[i][j] * x[j];
+                }
+                x[i] = (B[i] - sum) / A[i][i];
+            }
+            return x;
+        }
+
+        /**
+         * تنسيق القيم الفيزيائية بوحدات مناسبة (mA / A, mV / V, kΩ / Ω)
+         */
+        function formatCurrent(amps) {
+            const abs = Math.abs(amps);
+            if (abs < 1e-6) return '0.00 mA';
+            if (abs < 1) return `${(amps * 1000).toFixed(1)} mA`;
+            return `${amps.toFixed(2)} A`;
+        }
+
+        function formatVoltage(volts) {
+            if (Math.abs(volts) < 1e-4) return '0.00 V';
+            if (Math.abs(volts) < 1) return `${(volts * 1000).toFixed(0)} mV`;
+            return `${volts.toFixed(2)} V`;
+        }
+
+        function formatResistance(ohms) {
+            if (ohms >= 1000) return `${(ohms / 1000).toFixed(1)} kΩ`;
+            return `${ohms} Ω`;
+        }
+
+        /**
+         * ============================================================================
+         * الرسم على Canvas (الشبكة، الأسلاك، العناصر، المؤثرات الضوئية)
+         * ============================================================================
+         */
+        function render() {
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. رسم شبكة النقاط الهندسية
+            ctx.fillStyle = '#1e2536';
+            for (let x = GRID_SIZE; x < width; x += GRID_SIZE) {
+                for (let y = GRID_SIZE; y < height; y += GRID_SIZE) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 2. رسم الأسلاك وتدفق التيار المتحرك
+            wires.forEach(w => {
+                const c1 = components.find(c => c.id === w.from.compId);
+                const c2 = components.find(c => c.id === w.to.compId);
+                if (!c1 || !c2) return;
+
+                const p1 = getPinWorldPos(c1, w.from.pinIndex);
+                const p2 = getPinWorldPos(c2, w.to.pinIndex);
+                const isSelected = selectedItem && selectedItem.kind === 'wire' && selectedItem.item.id === w.id;
+
+                // خط السلك الأساسي
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.lineWidth = isSelected ? 5 : 3;
+                ctx.strokeStyle = isSelected ? '#ef4444' : (Math.abs(w.current) > 1e-4 ? '#38bdf8' : '#64748b');
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // حركة الإلكترونات / التيار الاصطلاحي على السلك
+                if (isSimulating && Math.abs(w.current) > 1e-4) {
+                    const speed = Math.min(3.5, Math.max(0.4, Math.abs(w.current) * 8));
+                    const dir = w.current > 0 ? -1 : 1;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([4, 14]);
+                    ctx.lineDashOffset = dashOffset * dir * speed;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // 3. رسم السلك الجاري سحبه حالياً
+            if (isDrawingWire && wireStartPin) {
+                const targetX = hoverPin ? hoverPin.x : snapToGrid(pointerPos.x);
+                const targetY = hoverPin ? hoverPin.y : snapToGrid(pointerPos.y);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(wireStartPin.x, wireStartPin.y);
+                ctx.lineTo(targetX, targetY);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. رسم العناصر الكهربائية
+            components.forEach(c => drawComponent(c));
+
+            // 5. إبراز القطب الذي يقف عليه المؤشر
+            if (hoverPin) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(hoverPin.x, hoverPin.y, 8, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.fill();
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (isSimulating) {
+                dashOffset += 0.6;
+            }
+            requestAnimationFrame(render);
+        }
+
+        /**
+         * رسم رمز كل عنصر كهربائي وفق المعايير الهندسية
+         */
+        function drawComponent(c) {
+            const isSelected = selectedItem && selectedItem.kind === 'component' && selectedItem.item.id === c.id;
+
+            ctx.save();
+            ctx.translate(c.x, c.y);
+
+            // إطار التحديد
+            if (isSelected) {
+                ctx.save();
+                ctx.rotate((c.rotation * Math.PI) / 180);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 4]);
+                ctx.strokeRect(-46, -34, 92, 68);
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.rotate((c.rotation * Math.PI) / 180);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.fillStyle = '#151922';
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (c.type === 'source') {
+                // أطراف التوصيل
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-22, 0);
+                ctx.moveTo(22, 0); ctx.lineTo(56, 0);
+                ctx.stroke();
+
+                // دائرة المولد
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e2433';
+                ctx.fill();
+                ctx.strokeStyle = '#f59e0b';
+                ctx.stroke();
+
+                // علامة (-) يسار و (+) يمين
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(-13, 0); ctx.lineTo(-7, 0); // سالب
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(7, 0); ctx.lineTo(13, 0); // موجب
+                ctx.moveTo(10, -3); ctx.lineTo(10, 3);
+                ctx.stroke();
+
+            } else if (c.type === 'resistor') {
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-26, 0);
+                ctx.lineTo(-21, -10); ctx.lineTo(-13, 10);
+                ctx.lineTo(-4, -10); ctx.lineTo(4, 10);
+                ctx.lineTo(13, -10); ctx.lineTo(21, 10);
+                ctx.lineTo(26, 0); ctx.lineTo(56, 0);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.stroke();
+
+            } else if (c.type === 'lamp') {
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-20, 0);
+                ctx.moveTo(20, 0); ctx.lineTo(56, 0);
+                ctx.stroke();
+
+                // توهج المصباح بناءً على الاستطاعة الكهربائية
+                const brightness = isSimulating ? Math.min(1, c.power / 2.5) : 0;
+                if (brightness > 0.02) {
+                    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+                    grad.addColorStop(0, `rgba(250, 204, 21, ${0.85 * brightness})`);
+                    grad.addColorStop(0.5, `rgba(245, 158, 11, ${0.35 * brightness})`);
+                    grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 46, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // جسم المصباح
+                ctx.beginPath();
+                ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                ctx.fillStyle = brightness > 0.05 ? `rgba(253, 224, 71, ${0.25 + brightness * 0.75})` : '#1e2433';
+                ctx.fill();
+                ctx.strokeStyle = brightness > 0.05 ? '#facc15' : '#94a3b8';
+                ctx.stroke();
+
+                // فتيلة X
+                ctx.beginPath();
+                ctx.moveTo(-12, -12); ctx.lineTo(12, 12);
+                ctx.moveTo(12, -12); ctx.lineTo(-12, 12);
+                ctx.stroke();
+
+            } else if (c.type === 'led') {
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-14, 0);
+                ctx.moveTo(14, 0); ctx.lineTo(56, 0);
+                ctx.stroke();
+
+                const isGlowing = isSimulating && c.current > 0.001;
+                if (isGlowing) {
+                    const glow = Math.min(1, c.current * 40);
+                    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 40);
+                    grad.addColorStop(0, `rgba(239, 68, 68, ${0.9 * glow})`);
+                    grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 40, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // مثلث الصمام
+                ctx.beginPath();
+                ctx.moveTo(-14, -14);
+                ctx.lineTo(14, 0);
+                ctx.lineTo(-14, 14);
+                ctx.closePath();
+                ctx.fillStyle = isGlowing ? '#ef4444' : '#334155';
+                ctx.fill();
+                ctx.strokeStyle = isGlowing ? '#fca5a5' : '#f43f5e';
+                ctx.stroke();
+
+                // خط الكاثود
+                ctx.beginPath();
+                ctx.moveTo(14, -14); ctx.lineTo(14, 14);
+                ctx.stroke();
+
+                // أسهم الانبعاث الضوئي
+                ctx.strokeStyle = isGlowing ? '#fca5a5' : '#64748b';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(2, -17); ctx.lineTo(9, -24);
+                ctx.moveTo(9, -14); ctx.lineTo(16, -21);
+                ctx.stroke();
+
+            } else if (c.type === 'switch') {
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-20, 0);
+                ctx.moveTo(20, 0); ctx.lineTo(56, 0);
+                ctx.stroke();
+
+                // ذراع القاطعة
+                ctx.beginPath();
+                ctx.moveTo(-20, 0);
+                if (c.closed) {
+                    ctx.lineTo(20, 0);
+                    ctx.strokeStyle = '#10b981';
+                } else {
+                    ctx.lineTo(16, -18);
+                    ctx.strokeStyle = '#a855f7';
+                }
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // مفصلتا القاطعة
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.arc(-20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+
+            } else if (c.type === 'ammeter' || c.type === 'voltmeter') {
+                const isAmp = c.type === 'ammeter';
+                ctx.beginPath();
+                ctx.moveTo(-56, 0); ctx.lineTo(-23, 0);
+                ctx.moveTo(23, 0); ctx.lineTo(56, 0);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 23, 0, Math.PI * 2);
+                ctx.fillStyle = '#0f172a';
+                ctx.fill();
+                ctx.strokeStyle = isAmp ? '#10b981' : '#6366f1';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // الحرف A أو V (دائماً معتدل القراءة)
+                ctx.save();
+                ctx.rotate((-c.rotation * Math.PI) / 180);
+                ctx.fillStyle = isAmp ? '#34d399' : '#818cf8';
+                ctx.font = 'bold 16px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isAmp ? 'A' : 'V', 0, 1);
+                ctx.restore();
+
+            } else if (c.type === 'ground') {
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(0, -28); ctx.lineTo(0, 0);
+                ctx.moveTo(-18, 0); ctx.lineTo(18, 0);
+                ctx.moveTo(-11, 6); ctx.lineTo(11, 6);
+                ctx.moveTo(-5, 12); ctx.lineTo(5, 12);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // رسم أقطاب التوصيل (Pins)
+            const pins = COMPONENT_DEFAULTS[c.type].pins;
+            pins.forEach((_, idx) => {
+                const pPos = getPinWorldPos(c, idx);
+                ctx.beginPath();
+                ctx.arc(pPos.x - c.x, pPos.y - c.y, 4.2, 0, Math.PI * 2);
+                ctx.fillStyle = idx === 1 && c.type === 'source' ? '#ef4444' : '#38bdf8';
+                ctx.fill();
+                ctx.strokeStyle = '#0d0f14';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+
+            // عرض القيمة أو القراءة الحية أعلى/أسفل العنصر
+            ctx.font = 'bold 11px "JetBrains Mono", "Cairo", sans-serif';
+            ctx.textAlign = 'center';
+            const yOffset = (c.rotation % 180 === 0) ? -32 : -46;
+
+            if (c.type === 'source') {
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText(`${c.voltage} V`, 0, yOffset);
+            } else if (c.type === 'resistor') {
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillText(formatResistance(c.resistance), 0, yOffset);
+            } else if (c.type === 'lamp') {
+                ctx.fillStyle = '#fde047';
+                ctx.fillText(`${c.resistance} Ω`, 0, yOffset);
+            } else if (c.type === 'ammeter') {
+                // شاشة قراءة الأميتر الحية
+                const val = isSimulating ? formatCurrent(c.current) : '---';
+                drawDigitalBadge(ctx, val, 0, yOffset - 4, '#064e3b', '#34d399');
+            } else if (c.type === 'voltmeter') {
+                // شاشة قراءة الفولتميتر الحية
+                const val = isSimulating ? formatVoltage(c.voltageDrop) : '---';
+                drawDigitalBadge(ctx, val, 0, yOffset - 4, '#1e1b4b', '#818cf8');
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * رسم شاشة رقمية مصغرة فوق الأميتر والفولتميتر
+         */
+        function drawDigitalBadge(ctx, text, x, y, bgColor, textColor) {
+            const padX = 7;
+            const metrics = ctx.measureText(text);
+            const w = metrics.width + padX * 2;
+            const h = 19;
+
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.roundRect(x - w / 2, y - h / 2, w, h, 5);
+            ctx.fill();
+            ctx.strokeStyle = textColor;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x, y + 0.5);
+        }
+
+        /**
+         * ============================================================================
+         * تحديث لوحة الخصائص وملخص أجهزة القياس
+         * ============================================================================
+         */
+        function updatePropertiesPanel() {
+            const panel = document.getElementById('selectedPropsContent');
+
+            if (!selectedItem) {
+                panel.innerHTML = `
+                    <div class="p-4 rounded-xl bg-surface/50 border border-slate-800 text-center text-xs text-slate-400">
+                        لم يتم تحديد أي عنصر حالياً.<br>انقر على أي عنصر أو سلك لعرض قياساته وتعديل قيمه.
+                    </div>
+                `;
+                return;
+            }
+
+            if (selectedItem.kind === 'wire') {
+                const w = selectedItem.item;
+                panel.innerHTML = `
+                    <div class="p-3.5 rounded-xl bg-surface border border-slate-700 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-sky-400">سلك توصيل ناقل</span>
+                            <button onclick="deleteSelected()" class="text-xs text-red-400 hover:underline">حذف السلك</button>
+                        </div>
+                        <div class="bg-obsidian/70 p-2.5 rounded-lg flex justify-between items-center">
+                            <span class="text-xs text-slate-400">شدة التيار المار:</span>
+                            <span class="font-mono text-sm font-bold text-amber-400">${formatCurrent(w.current)}</span>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const c = selectedItem.item;
+            const title = COMPONENT_DEFAULTS[c.type].label;
+
+            let controlHtml = '';
+            if (c.type === 'source') {
+                controlHtml = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label class="text-slate-300">الجهد الكهربائي (V):</label>
+                            <span class="font-mono text-amber-400 font-bold">${c.voltage} V</span>
+                        </div>
+                        <input type="range" min="1" max="48" step="0.5" value="${c.voltage}"
+                            oninput="updateCompProp('voltage', parseFloat(this.value))"
+                            class="w-full accent-red-500 cursor-pointer">
+                        <input type="number" min="0" max="240" step="0.5" value="${c.voltage}"
+                            onchange="updateCompProp('voltage', parseFloat(this.value) || 0)"
+                            class="mt-2 w-full bg-obsidian border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white">
+                    </div>
+                `;
+            } else if (c.type === 'resistor' || c.type === 'lamp') {
+                controlHtml = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label class="text-slate-300">المقاومة الكهربائية (Ω):</label>
+                            <span class="font-mono text-sky-400 font-bold">${formatResistance(c.resistance)}</span>
+                        </div>
+                        <input type="range" min="10" max="5000" step="10" value="${c.resistance}"
+                            oninput="updateCompProp('resistance', parseFloat(this.value))"
+                            class="w-full accent-red-500 cursor-pointer">
+                        <input type="number" min="1" max="1000000" step="10" value="${c.resistance}"
+                            onchange="updateCompProp('resistance', Math.max(1, parseFloat(this.value) || 100))"
+                            class="mt-2 w-full bg-obsidian border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white">
+                    </div>
+                `;
+            } else if (c.type === 'switch') {
+                controlHtml = `
+                    <button onclick="updateCompProp('closed', ${!c.closed})"
+                        class="w-full py-2 rounded-xl font-bold text-xs transition ${c.closed ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-200'}">
+                        ${c.closed ? 'الحالة: مغلقة (يمر التيار)' : 'الحالة: مفتوحة (دارة مقطوعة)'}
+                    </button>
+                `;
+            } else if (c.type === 'led') {
+                controlHtml = `
+                    <div class="text-xs text-slate-400 bg-obsidian/60 p-2.5 rounded-lg">
+                        جهد العتبة الأمامي: <span class="font-mono text-rose-400 font-bold">${c.vf} V</span><br>
+                        <span class="text-[11px]">ملاحظة: يضيء فقط عند توصيل القطب الأيسر بالموجب والأيمن بالسالب.</span>
+                    </div>
+                `;
+            }
+
+            // القياسات الحية للعنصر
+            const metricsHtml = c.type !== 'ground' ? `
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/80">
+                    <div class="bg-obsidian/80 p-2 rounded-lg">
+                        <div class="text-[10px] text-slate-400">فرق الجهد (ΔV)</div>
+                        <div class="font-mono text-xs font-bold text-indigo-400 mt-0.5">${formatVoltage(c.voltageDrop)}</div>
+                    </div>
+                    <div class="bg-obsidian/80 p-2 rounded-lg">
+                        <div class="text-[10px] text-slate-400">شدة التيار (I)</div>
+                        <div class="font-mono text-xs font-bold text-emerald-400 mt-0.5">${formatCurrent(c.current)}</div>
+                    </div>
+                    <div class="bg-obsidian/80 p-2 rounded-lg col-span-2 flex justify-between items-center">
+                        <span class="text-[10px] text-slate-400">الاستطاعة المستهلكة (P):</span>
+                        <span class="font-mono text-xs font-bold text-amber-400">${(c.power * 1000).toFixed(1)} mW</span>
+                    </div>
+                </div>
+            ` : '';
+
+            panel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-surface border border-slate-700 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold text-white">${title}</span>
+                        <div class="flex gap-1">
+                            <button onclick="rotateSelected()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">تدوير</button>
+                            <button onclick="deleteSelected()" class="px-2 py-1 rounded bg-red-500/20 hover:bg-red-500 text-[11px] text-red-300 hover:text-white">حذف</button>
+                        </div>
+                    </div>
+                    ${controlHtml}
+                    ${metricsHtml}
+                </div>
+            `;
+        }
+
+        function updateCompProp(prop, val) {
+            if (!selectedItem || selectedItem.kind !== 'component') return;
+            selectedItem.item[prop] = val;
+            solveCircuit();
+            updatePropertiesPanel();
+        }
+
+        /**
+         * تحديث قائمة قراءات الأميتر والفولتميتر في اللوحة الجانبية
+         */
+        function updateMetersSummary() {
+            const box = document.getElementById('metersSummary');
+            const meters = components.filter(c => c.type === 'ammeter' || c.type === 'voltmeter');
+
+            if (meters.length === 0) {
+                box.innerHTML = `<div class="text-slate-500 text-[11px]">أضف أميتر أو فولتميتر لرؤية القياسات هنا</div>`;
+                return;
+            }
+
+            box.innerHTML = meters.map((m, idx) => {
+                const isAmp = m.type === 'ammeter';
+                const val = isSimulating ? (isAmp ? formatCurrent(m.current) : formatVoltage(m.voltageDrop)) : '---';
+                return `
+                    <div onclick="selectedItem={kind:'component',item:components.find(x=>x.id===${m.id})};updatePropertiesPanel();"
+                         class="flex items-center justify-between p-2 rounded-lg bg-surface/80 border border-slate-800 hover:border-slate-600 cursor-pointer">
+                        <span class="text-slate-300 font-semibold">${isAmp ? 'أميتر' : 'فولتميتر'} #${idx + 1}</span>
+                        <span class="font-mono font-bold ${isAmp ? 'text-emerald-400' : 'text-indigo-400'}">${val}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * دارات جاهزة للتجربة السريعة (Presets)
+         * ============================================================================
+         */
+        function loadPreset(presetName) {
+            if (!presetName) return;
+            components = [];
+            wires = [];
+            selectedItem = null;
+
+            const cx = snapToGrid(width / 2);
+            const cy = snapToGrid(height / 2);
+
+            if (presetName === 'simple_led') {
+                const bat = addComponent('source', cx - 140, cy);
+                bat.rotation = 270; // موجب للأعلى
+                bat.voltage = 9;
+
+                const sw = addComponent('switch', cx - 56, cy - 112);
+                sw.closed = true;
+
+                const res = addComponent('resistor', cx + 84, cy - 112);
+                res.resistance = 330;
+
+                const led = addComponent('led', cx + 168, cy);
+                led.rotation = 90; // تيار من الأعلى للأسفل
+
+                const gnd = addComponent('ground', cx - 140, cy + 112);
+
+                wires.push(
+                    { id: nextId++, from: { compId: bat.id, pinIndex: 1 }, to: { compId: sw.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: sw.id, pinIndex: 1 }, to: { compId: res.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: res.id, pinIndex: 1 }, to: { compId: led.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: led.id, pinIndex: 1 }, to: { compId: bat.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: bat.id, pinIndex: 0 }, to: { compId: gnd.id, pinIndex: 0 }, current: 0 }
+                );
+            } else if (presetName === 'meters_series_parallel') {
+                const bat = addComponent('source', cx - 168, cy);
+                bat.rotation = 270;
+                bat.voltage = 12;
+
+                const amp = addComponent('ammeter', cx - 56, cy - 112);
+                const lamp = addComponent('lamp', cx + 84, cy - 112);
+                lamp.resistance = 60;
+
+                const volt = addComponent('voltmeter', cx + 84, cy);
+
+                wires.push(
+                    { id: nextId++, from: { compId: bat.id, pinIndex: 1 }, to: { compId: amp.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: amp.id, pinIndex: 1 }, to: { compId: lamp.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: lamp.id, pinIndex: 1 }, to: { compId: bat.id, pinIndex: 0 }, current: 0 },
+                    // توصيل الفولتميتر على التوازي مع المصباح
+                    { id: nextId++, from: { compId: volt.id, pinIndex: 0 }, to: { compId: lamp.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: volt.id, pinIndex: 1 }, to: { compId: lamp.id, pinIndex: 1 }, current: 0 }
+                );
+            } else if (presetName === 'voltage_divider') {
+                const bat = addComponent('source', cx - 140, cy);
+                bat.rotation = 270;
+                bat.voltage = 10;
+
+                const r1 = addComponent('resistor', cx, cy - 84);
+                r1.rotation = 90;
+                r1.resistance = 1000;
+
+                const r2 = addComponent('resistor', cx, cy + 84);
+                r2.rotation = 90;
+                r2.resistance = 1000;
+
+                const volt = addComponent('voltmeter', cx + 140, cy + 84);
+                volt.rotation = 90;
+
+                wires.push(
+                    { id: nextId++, from: { compId: bat.id, pinIndex: 1 }, to: { compId: r1.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: r1.id, pinIndex: 1 }, to: { compId: r2.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: r2.id, pinIndex: 1 }, to: { compId: bat.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: volt.id, pinIndex: 0 }, to: { compId: r2.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: volt.id, pinIndex: 1 }, to: { compId: r2.id, pinIndex: 1 }, current: 0 }
+                );
+            } else if (presetName === 'parallel_bulbs') {
+                const bat = addComponent('source', cx - 168, cy);
+                bat.rotation = 270;
+                bat.voltage = 12;
+
+                const sw = addComponent('switch', cx - 84, cy - 112);
+                sw.closed = true;
+
+                const lamp1 = addComponent('lamp', cx + 28, cy);
+                lamp1.rotation = 90;
+                lamp1.resistance = 50;
+
+                const lamp2 = addComponent('lamp', cx + 140, cy);
+                lamp2.rotation = 90;
+                lamp2.resistance = 100;
+
+                wires.push(
+                    { id: nextId++, from: { compId: bat.id, pinIndex: 1 }, to: { compId: sw.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: sw.id, pinIndex: 1 }, to: { compId: lamp1.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: sw.id, pinIndex: 1 }, to: { compId: lamp2.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: lamp1.id, pinIndex: 1 }, to: { compId: bat.id, pinIndex: 0 }, current: 0 },
+                    { id: nextId++, from: { compId: lamp2.id, pinIndex: 1 }, to: { compId: bat.id, pinIndex: 0 }, current: 0 }
+                );
+            }
+
+            selectedItem = null;
+            selectTool('wire');
+            updatePropertiesPanel();
+            solveCircuit();
+        }
+
+        // بدء التشغيل عند اكتمال تحميل الصفحة
+        window.onload = function () {
+            resizeCanvas();
+            loadPreset('meters_series_parallel');
+            requestAnimationFrame(render);
+        };
+    </script>
+</body>
+</html>
